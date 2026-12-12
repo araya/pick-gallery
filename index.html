@@ -52,7 +52,8 @@ section{margin:34px auto;max-width:1560px}
 }
 .card:hover{transform:translateY(-3px);border-color:#3d4759;box-shadow:0 12px 28px rgba(0,0,0,.45)}
 .card.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 12px 32px rgba(255,77,126,.28)}
-.thumb{width:100%;aspect-ratio:3/2;background:#0a0c10;display:block;object-fit:cover;object-position:right center}
+.thumb{width:100%;aspect-ratio:3/2;background:#0a0c10;display:block;object-fit:cover;object-position:right center;cursor:zoom-in}
+.card:hover .thumb{filter:brightness(1.06)}
 .card[data-theme="student"] .thumb,
 .card[data-theme="teacher"] .thumb,
 .card[data-theme="swim"] .thumb,
@@ -65,8 +66,14 @@ section{margin:34px auto;max-width:1560px}
 .tick{
   position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;
   background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.35);display:grid;place-items:center;
-  font-size:14px;color:transparent;transition:.16s;backdrop-filter:blur(4px);
+  font-size:14px;color:transparent;transition:.16s;backdrop-filter:blur(4px);z-index:2;
 }
+.zoom-hint{
+  position:absolute;left:10px;bottom:calc(100% - 0px);top:auto;
+  background:rgba(0,0,0,.6);border-radius:6px;padding:3px 8px;font-size:11px;color:#fff;
+  opacity:0;transition:.16s;backdrop-filter:blur(4px);pointer-events:none;
+}
+.card:hover .zoom-hint{opacity:1}
 .card.sel .tick{background:var(--accent);border-color:var(--accent);color:#fff}
 .card.sel .tick::after{content:"✓"}
 
@@ -95,15 +102,43 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--dim
 button.ghost:hover{color:var(--txt);border-color:#3d4759}
 
 .lb{
-  position:fixed;inset:0;z-index:100;background:rgba(6,8,11,.94);display:none;
-  align-items:center;justify-content:center;padding:36px;
+  position:fixed;inset:0;z-index:100;background:rgba(6,8,11,.96);display:none;
+  align-items:center;justify-content:center;padding:56px 80px 96px;overflow:auto;
 }
 .lb.on{display:flex}
-.lb img{max-width:92vw;max-height:82vh;object-fit:contain;border-radius:10px;box-shadow:0 20px 70px rgba(0,0,0,.8)}
-.lb .cap{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);text-align:center;font-size:13px;color:var(--dim)}
-.lb .cap b{color:var(--txt);display:block;font-size:15px;margin-bottom:4px}
-.lb .close{position:absolute;top:22px;right:28px;font-size:26px;color:var(--dim);cursor:pointer;line-height:1}
-.lb .close:hover{color:#fff}
+.lb img{
+  max-width:100%;max-height:calc(100vh - 180px);object-fit:contain;border-radius:10px;
+  box-shadow:0 20px 70px rgba(0,0,0,.8);transition:transform .12s ease;
+  cursor:zoom-in;
+}
+.lb .cap{
+  position:absolute;bottom:24px;left:50%;transform:translateX(-50%);text-align:center;
+  font-size:13px;color:var(--dim);max-width:80vw;
+}
+.lb .cap b{color:var(--txt);display:block;font-size:15px;margin-bottom:3px}
+.lb .cap em{display:block;font-style:normal;font-size:12px;color:#5c6678;margin-top:4px;font-family:ui-monospace,monospace}
+.lb .close{
+  position:absolute;top:18px;right:26px;font-size:32px;color:var(--dim);cursor:pointer;line-height:1;
+  width:44px;height:44px;display:grid;place-items:center;border-radius:50%;transition:.16s;
+}
+.lb .close:hover{color:#fff;background:rgba(255,255,255,.1)}
+.lb .nav{
+  position:absolute;top:50%;transform:translateY(-50%);font-size:44px;color:rgba(255,255,255,.55);
+  cursor:pointer;width:56px;height:88px;display:grid;place-items:center;user-select:none;
+  border-radius:10px;transition:.16s;line-height:1;
+}
+.lb .nav:hover{color:#fff;background:rgba(255,255,255,.08)}
+.lb .nav.prev{left:14px}
+.lb .nav.next{right:14px}
+.lb-tools{
+  position:absolute;bottom:22px;right:24px;display:flex;gap:8px;
+}
+.lb-tools button{
+  background:rgba(38,44,56,.92);border:1px solid var(--line);color:var(--txt);
+  font-size:13px;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer;transition:.16s;
+  min-width:42px;
+}
+.lb-tools button:hover{background:var(--accent);border-color:var(--accent);color:#fff}
 .empty{color:var(--dim);font-size:13px;padding:40px;text-align:center;grid-column:1/-1}
 </style>
 </head>
@@ -135,8 +170,20 @@ button.ghost:hover{color:var(--txt);border-color:#3d4759}
 
 <div class="lb" id="lb">
   <div class="close" id="lbClose">×</div>
+  <div class="nav prev" id="lbPrev">‹</div>
+  <div class="nav next" id="lbNext">›</div>
   <img id="lbImg" alt="">
-  <div class="cap"><b id="lbTitle"></b><span id="lbNote"></span></div>
+  <div class="lb-tools">
+    <button id="lbZoomOut" title="缩小 (-)">−</button>
+    <button id="lbZoomReset" title="原始大小 (0)">1:1</button>
+    <button id="lbZoomIn" title="放大 (+)">+</button>
+    <button id="lbDownload" title="下载原图">下载</button>
+  </div>
+  <div class="cap">
+    <b id="lbTitle"></b>
+    <span id="lbNote"></span>
+    <em id="lbCounter"></em>
+  </div>
 </div>
 
 <script>
@@ -218,6 +265,7 @@ function render(){
       c.dataset.id = it.id;
       c.innerHTML = `
         <div class="tick"></div>
+        <div class="zoom-hint">点击放大</div>
         <img class="thumb" src="img/${it.file}" alt="${ACTORS[it.actress]} ${it.code}" loading="lazy">
         <div class="meta">
           <div class="code">${it.code}</div>
@@ -225,8 +273,10 @@ function render(){
           <div class="note">${it.note}</div>
           <div class="dims">${it.w} × ${it.h}</div>
         </div>`;
+      // 点击缩略图 / 放大按钮 → 打开大图；点击信息区 → 切换选中
+      const thumb = c.querySelector('.thumb');
+      thumb.addEventListener('click', e=>{ e.stopPropagation(); openLightbox(it, items); });
       c.addEventListener('click', ()=>toggle(it.id));
-      c.addEventListener('dblclick', ()=>lightbox(it));
       grid.appendChild(c);
     });
     sec.appendChild(grid);
@@ -256,15 +306,104 @@ function syncBar(){
       });
 }
 
-function lightbox(it){
-  const lb = document.getElementById('lb');
-  document.getElementById('lbImg').src = 'img/' + it.file;
-  document.getElementById('lbTitle').textContent = `${ACTORS[it.actress]} · ${it.code}`;
-  document.getElementById('lbNote').textContent = it.note;
-  lb.classList.add('on');
+/* ===== 大图查看器 ===== */
+let lbList = [];
+let lbIdx = 0;
+let lbZoom = 1;
+
+function openLightbox(it, list){
+  lbList = list && list.length ? list : [it];
+  lbIdx = lbList.findIndex(x=>x.id===it.id);
+  if(lbIdx < 0) lbIdx = 0;
+  document.getElementById('lb').classList.add('on');
+  document.body.style.overflow = 'hidden';
+  showLightbox();
 }
-document.getElementById('lbClose').onclick = ()=>document.getElementById('lb').classList.remove('on');
-document.getElementById('lb').onclick = e=>{ if(e.target.id==='lb') e.currentTarget.classList.remove('on'); };
+
+function showLightbox(){
+  const it = lbList[lbIdx];
+  lbZoom = 1;
+  const img = document.getElementById('lbImg');
+  img.style.transform = 'scale(1)';
+  img.src = 'img/' + it.file;
+  document.getElementById('lbTitle').textContent = `${ACTORS[it.actress]} · ${it.code}`;
+  document.getElementById('lbNote').textContent = `${it.note}｜${it.w}×${it.h}`;
+  document.getElementById('lbCounter').textContent = `${lbIdx+1} / ${lbList.length}`;
+  document.getElementById('lbPrev').style.visibility = lbIdx > 0 ? 'visible' : 'hidden';
+  document.getElementById('lbNext').style.visibility = lbIdx < lbList.length-1 ? 'visible' : 'hidden';
+}
+
+function lbStep(d){
+  const n = lbIdx + d;
+  if(n < 0 || n >= lbList.length) return;
+  lbIdx = n; showLightbox();
+}
+
+function lbSetZoom(z){
+  lbZoom = Math.min(4, Math.max(0.5, z));
+  document.getElementById('lbImg').style.transform = `scale(${lbZoom})`;
+}
+
+function lbClose(){
+  document.getElementById('lb').classList.remove('on');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('lbClose').onclick = lbClose;
+document.getElementById('lbPrev').onclick = e=>{ e.stopPropagation(); lbStep(-1); };
+document.getElementById('lbNext').onclick = e=>{ e.stopPropagation(); lbStep(1); };
+document.getElementById('lb').onclick = e=>{ if(e.target.id==='lb') lbClose(); };
+
+// 工具条按钮
+document.getElementById('lbZoomIn').onclick  = e=>{ e.stopPropagation(); lbSetZoom(lbZoom + 0.5); };
+document.getElementById('lbZoomOut').onclick = e=>{ e.stopPropagation(); lbSetZoom(lbZoom - 0.5); };
+document.getElementById('lbZoomReset').onclick = e=>{ e.stopPropagation(); lbSetZoom(1); };
+document.getElementById('lbDownload').onclick = e=>{
+  e.stopPropagation();
+  const it = lbList[lbIdx];
+  const a = document.createElement('a');
+  a.href = 'img/' + it.file;
+  a.download = `${ACTORS[it.actress]}_${it.code}${it.file.slice(it.file.lastIndexOf('.'))}`;
+  a.click();
+};
+
+// 键盘
+document.addEventListener('keydown', e=>{
+  const on = document.getElementById('lb').classList.contains('on');
+  if(!on) return;
+  if(e.key === 'Escape') lbClose();
+  else if(e.key === 'ArrowLeft') lbStep(-1);
+  else if(e.key === 'ArrowRight') lbStep(1);
+  else if(e.key === '+' || e.key === '=') lbSetZoom(lbZoom + 0.5);
+  else if(e.key === '-') lbSetZoom(lbZoom - 0.5);
+  else if(e.key === '0') lbSetZoom(1);
+});
+
+// 滚轮缩放
+document.getElementById('lb').addEventListener('wheel', e=>{
+  if(!e.target.closest('#lbImg')) return;
+  e.preventDefault();
+  lbSetZoom(lbZoom + (e.deltaY < 0 ? 0.25 : -0.25));
+}, {passive:false});
+
+// 拖拽平移（放大后）
+(function(){
+  const img = document.getElementById('lbImg');
+  let dragging=false, sx=0, sy=0, ox=0, oy=0;
+  img.addEventListener('mousedown', e=>{
+    if(lbZoom <= 1) return;
+    dragging=true; sx=e.clientX; sy=e.clientY; ox=0; oy=0;
+    img.style.cursor='grabbing'; e.preventDefault();
+  });
+  window.addEventListener('mousemove', e=>{
+    if(!dragging) return;
+    ox = e.clientX - sx; oy = e.clientY - sy;
+    img.style.transform = `scale(${lbZoom}) translate(${ox/lbZoom}px, ${oy/lbZoom}px)`;
+  });
+  window.addEventListener('mouseup', ()=>{
+    if(dragging){ dragging=false; img.style.cursor='zoom-in'; }
+  });
+})();
 
 document.querySelectorAll('.chip[data-kind="theme"]').forEach(ch=>{
   ch.onclick = ()=>{
